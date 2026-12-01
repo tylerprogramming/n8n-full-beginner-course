@@ -75,9 +75,9 @@ This repository contains a comprehensive collection of n8n workflow projects, de
 4. Import CSV templates from the Google Sheets folder into your Google Sheets
 5. Follow the project progression from 1 to 10
 
-## Models used in these workflows were retired
+## Models in these workflows that are retired or retiring
 
-Some workflows were exported with models that have since been shut down. They import fine, but the model node fails when it runs until you pick a current model in it:
+Some workflows were exported with models that have since been shut down or have a shutdown date. They import fine, but the model node fails when it runs (or will, after the date) until you pick a current model in it:
 
 | Workflow file | Node | Model in the file | Status | Pick instead |
 | --- | --- | --- | --- | --- |
@@ -88,12 +88,25 @@ Some workflows were exported with models that have since been shut down. They im
 | `Project_7 X Subflow.json` | Anthropic Chat Model | `claude-3-7-sonnet-20250219` | retired 2026-02-19 | `claude-sonnet-5-5` |
 | `Project_10 MCP Chatbot Client.json` | Anthropic Chat Model | `claude-3-7-sonnet-20250219` | retired 2026-02-19 | `claude-sonnet-5-5` |
 | `Project_8&9 Telegram Google Calendar Assistant.json` | OpenAI Chat Model | `o3-mini` | shut down 2026-10-23 | `gpt-5.6-sol` |
+| `Project 6 - Receipt Analyzer/Project_6 Receipt Analyzer Backend.json` | OpenAI (Analyze Image) | `gpt-4o` | shuts down 2027-01-14 | `gpt-5.4-mini` |
+| `Project 6 - Receipt Analyzer/Project_6 Receipt Analyzer Backend.json` | OpenAI1 (Message a Model) | `gpt-4o` | shuts down 2027-01-14 | `gpt-5.4-mini` |
 
-The replacements are the ones Anthropic and OpenAI list on their deprecation pages ([Anthropic](https://docs.anthropic.com/en/docs/about-claude/model-deprecations), [OpenAI](https://developers.openai.com/api/docs/deprecations)).
+The replacements are the ones Anthropic and OpenAI list on their deprecation pages ([Anthropic](https://docs.anthropic.com/en/docs/about-claude/model-deprecations), [OpenAI](https://developers.openai.com/api/docs/deprecations)), except for Project 6. OpenAI lists `gpt-6-luna` as the GPT-4o replacement, but `gpt-6-luna` reasons at medium effort by default, and the Analyze Image operation caps the reply at 300 tokens (its **Max Tokens** option), so reasoning can use up the budget before any text comes back. `gpt-5.4-mini` reads images and does not reason unless you ask it to ([model page](https://developers.openai.com/api/docs/models/gpt-5.4-mini)).
 
 To fix one: open the workflow, double-click the model node, and choose the new model from the **Model** list. Then save.
 
-Project 6 (Receipt Analyzer) uses `gpt-4o`, which still works. OpenAI has announced that its GPT-4o snapshots (`gpt-4o-2024-08-06`, `gpt-4o-2024-11-20`) shut down on 2027-01-14, with `gpt-6-luna` as the replacement.
+### Project 8 & 9 voice nodes
+
+The Telegram assistant uses two OpenAI audio nodes that have no newer model to pick:
+
+| Node | What it does | Model it sends | Shuts down |
+| --- | --- | --- | --- |
+| OpenAI1 (Generate Audio) | turns every agent reply into speech before **Send Telegram Voice** | `tts-1` (n8n's default; the node offers only `tts-1` and `tts-1-hd`) | 2027-01-06 |
+| OpenAI (Transcribe a Recording) | turns incoming voice messages into text | `whisper-1` (fixed in the node) | 2027-02-26 |
+
+After 2027-01-06 none of the models OpenAI's Speech endpoint (`/v1/audio/speech`) offers today (`tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`) will be running. Their replacement, `gpt-realtime-2.1-mini`, runs on the Realtime API instead ([text-to-speech guide](https://developers.openai.com/api/docs/guides/text-to-speech)), and n8n's OpenAI node (`@n8n/n8n-nodes-langchain` 3.4.1) has no option for it. Every reply in this workflow goes through OpenAI1, so the bot stops answering text messages as well as voice ones.
+
+To keep it answering, replace **OpenAI1** and **Send Telegram Voice** with one Telegram node set to **Send Message**, with the same Chat ID expression (`{{ $('Listen for incoming events').first().json.message.from.id }}`) and the text `{{ $json.output }}`. Voice input keeps working until 2027-02-26.
 
 ## Prerequisites
 
