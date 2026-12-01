@@ -95,6 +95,19 @@ The replacements are the ones Anthropic and OpenAI list on their deprecation pag
 
 To fix one: open the workflow, double-click the model node, and choose the new model from the **Model** list. Then save.
 
+### Project 8 & 9 voice nodes
+
+The Telegram assistant uses two OpenAI audio nodes that have no newer model to pick:
+
+| Node | What it does | Model it sends | Shuts down |
+| --- | --- | --- | --- |
+| OpenAI1 (Generate Audio) | turns every agent reply into speech before **Send Telegram Voice** | `tts-1` (n8n's default; the node offers only `tts-1` and `tts-1-hd`) | 2027-01-06 |
+| OpenAI (Transcribe a Recording) | turns incoming voice messages into text | `whisper-1` (fixed in the node) | 2027-02-26 |
+
+After 2027-01-06 none of the models OpenAI's Speech endpoint (`/v1/audio/speech`) offers today (`tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`) will be running. Their replacement, `gpt-realtime-2.1-mini`, runs on the Realtime API instead ([text-to-speech guide](https://developers.openai.com/api/docs/guides/text-to-speech)), and n8n's OpenAI node (`@n8n/n8n-nodes-langchain` 3.4.1) has no option for it. Every reply in this workflow goes through OpenAI1, so the bot stops answering text messages as well as voice ones.
+
+To keep it answering, replace **OpenAI1** and **Send Telegram Voice** with one Telegram node set to **Send Message**, with the same Chat ID expression (`{{ $('Listen for incoming events').first().json.message.from.id }}`) and the text `{{ $json.output }}`. Voice input keeps working until 2027-02-26.
+
 ## Prerequisites
 
 - Basic understanding of APIs and automation
